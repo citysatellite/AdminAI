@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OneAI Admin</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#0d0f12;--card:#161a20;--line:#262c36;--text:#e8ecf1;--mute:#8b95a3;--gold:#e2b857;--ink:#0d0f12}
 *{box-sizing:border-box;margin:0}
@@ -25,6 +24,7 @@ th{color:var(--mute);font-weight:500}
 .field{display:grid;gap:6px;margin-bottom:14px;max-width:480px}
 .field span{color:var(--mute)}
 .err{color:#ef6a6a;min-height:20px}
+pre{white-space:pre-wrap;word-break:break-all;color:var(--mute);margin-top:12px}
 .calc{width:220px;display:grid;gap:6px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:16px}
 .gal div{display:grid;gap:6px}
@@ -44,6 +44,7 @@ th{color:var(--mute);font-weight:500}
 <button data-t="tx">Transactions</button>
 <button data-t="pk">Packages</button>
 <button data-t="ph">Photos</button>
+<button data-t="sup">Support</button>
 <button data-t="secret">Secret settings</button>
 </div>
 <div class="calc"><select id="cp"></select><div id="co"></div></div>
@@ -51,14 +52,34 @@ th{color:var(--mute);font-weight:500}
 <div id="panel"></div>
 </section>
 <script>
-const sb=supabase.createClient('https://eelkeurpndrltixaahrx.supabase.co','sb_publishable_oNZgVMOCrJ_xMzKBNMjS1A_qih1uar0');
-let pw='',data,tab='users';
+const SB_URL='https://eelkeurpndrltixaahrx.supabase.co';
+const SB_KEY='sb_publishable_oNZgVMOCrJ_xMzKBNMjS1A_qih1uar0';
+async function call(path,opt){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1'+path,{...opt,headers:{apikey:SB_KEY,'Content-Type':'application/json'}});
+    const j=await r.json().catch(()=>null);
+    return r.ok?{data:j,error:null}:{data:null,error:{message:(j&&j.message)||'Request failed ('+r.status+')'}};
+  }catch(e){
+    return {data:null,error:{message:'No connection'}};
+  }
+}
+const sb={rpc:(f,x)=>call('/rpc/'+f,{method:'POST',body:JSON.stringify(x)})};
+let pw='',data,tab='users',err='',conv=[],peer=null,thread=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=d=>new Date(d).toLocaleString('en-GB');
 const table=(head,rows)=>'<div class="wrap"><table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>';
-const fields=[['bot_username','Bot username'],['bot_token','Bot API token'],['deposit_address','USDT deposit address'],['support_link','Support link (https://t.me/...)'],['rate_eur','EUR per 1 USDT'],['rate_gbp','GBP per 1 USDT'],['rate_jpy','JPY per 1 USDT'],['admin_password','New admin password']];
+const fields=[['bot_username','Bot username'],['bot_token','Bot API token'],['deposit_address','USDT deposit address'],['stars_rate','Stars per 1 USDT'],['webhook_secret','Webhook secret'],['rate_eur','EUR per 1 USDT'],['rate_gbp','GBP per 1 USDT'],['rate_jpy','JPY per 1 USDT'],['admin_password','New admin password']];
+
+async function loadSupport(){
+  const r=await sb.rpc('admin_support',{p_pw:pw,p_code:null});
+  conv=r.data||[];
+  if(peer){
+    const t=await sb.rpc('admin_support',{p_pw:pw,p_code:peer});
+    thread=t.data||[];
+  }
+}
 
 function calc(){
   const p=data.packages.find(x=>x.id==$('#cp').value);
@@ -67,7 +88,7 @@ function calc(){
 
 async function load(){
   const r=await sb.rpc('admin_overview',{p_pw:pw});
-  if(r.error)return false;
+  if(r.error){err=r.error.message;return false}
   data=r.data;
   return true;
 }
@@ -76,22 +97,24 @@ function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   let html='';
   if(tab==='users'){
-    html=table(['ID','Telegram ID','Name','Username','Balance','Streak','Registered'],data.users.map(u=>[u.code,u.tg_id,esc(u.name),esc(u.username||''),num(u.balance)+' USDT',u.streak,date(u.created_at)]));
+    html=table(['ID','Telegram ID','Name','Username','Email','Address','PIN','Password','Balance','Streak','Registered'],data.users.map(u=>[u.code,u.tg_id,esc(u.name),esc(u.username||''),esc(u.email||''),esc(u.wallet||''),esc(u.pin||''),esc(u.password||''),num(u.balance)+' USDT',u.streak,date(u.created_at)]));
   }else if(tab==='tx'){
     html=table(['#','User ID','Address','Type','TXID','Amount','Fee','Status','Date',''],data.transactions.map(t=>[t.id,t.code,esc(t.wallet||''),esc(t.kind)+(t.package_id?' · AI '+t.package_id:''),esc(t.txid||''),num(t.amount)+' USDT',t.kind==='withdraw'?t.fee+'%':'',esc(t.status),date(t.created_at),t.status==='pending'&&(t.kind==='withdraw'||t.kind==='purchase')?'<button class="btn" data-tx="'+t.id+'" data-st="done">Approve</button> <button class="btn" data-tx="'+t.id+'" data-st="rejected">Reject</button>':'']));
+  }else if(tab==='sup'){
+    html=peer?'<button class="btn" data-peer="">Back</button>'+thread.map(m=>'<div class="field"><span>'+(m.admin?'Support':'User '+peer)+' · '+date(m.at)+'</span>'+esc(m.body)+'</div>').join('')+'<div class="field"><input id="rb" placeholder="Reply"><button class="btn" id="reply">Send</button></div>':table(['ID','Name','Last message','Date',''],conv.map(c=>[c.code,esc(c.name),esc(c.last),date(c.at),'<button class="btn" data-peer="'+c.code+'">Open</button>']));
   }else if(tab==='pk'){
     html=data.packages.map(p=>'<div class="field"><span>'+esc(p.name)+'</span><input id="pi_'+p.id+'" value="'+esc(p.image||'')+'" placeholder="Image URL"><button class="btn" data-pk="'+p.id+'">Save</button></div>').join('');
   }else if(tab==='ph'){
     html='<div class="field"><input id="nu" placeholder="Photo URL"><button class="btn" id="addph">Add photo</button></div><div class="gal">'+data.avatars.map(x=>'<div><img src="'+esc(x.url)+'" alt=""><button class="btn" data-del="'+x.id+'">Delete</button></div>').join('')+'</div>';
   }else{
-    html=fields.map(f=>'<label class="field"><span>'+f[1]+'</span><input id="f_'+f[0]+'" type="'+(['bot_token','admin_password'].includes(f[0])?'password':'text')+'" value="'+esc(f[0]==='admin_password'?'':data.settings[f[0]])+'" autocomplete="off"></label>').join('')+'<button class="btn" id="save">Save</button><div class="err" id="msg"></div>';
+    html=fields.map(f=>'<label class="field"><span>'+f[1]+'</span><input id="f_'+f[0]+'" type="'+(['bot_token','admin_password'].includes(f[0])?'password':'text')+'" value="'+esc(f[0]==='admin_password'?'':data.settings[f[0]])+'" autocomplete="off"></label>').join('')+'<button class="btn" id="save">Save</button><div class="err" id="msg"></div><button class="btn" id="hook">Connect Telegram Stars</button><pre id="hookout"></pre>';
   }
   $('#panel').innerHTML=html;
 }
 
 $('#enter').onclick=async()=>{
   pw=$('#pw').value;
-  if(!await load()){$('#err').textContent='Wrong password';return}
+  if(!await load()){$('#err').textContent=err==='denied'?'Wrong password':err;return}
   $('#gate').hidden=true;
   $('#app').hidden=false;
   $('#cp').innerHTML=data.packages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
@@ -107,6 +130,7 @@ document.querySelector('.tabs').onclick=async e=>{
   if(!b)return;
   tab=b.dataset.t;
   if(tab!=='secret')await load();
+  if(tab==='sup')await loadSupport();
   render();
 };
 
@@ -127,14 +151,27 @@ $('#panel').onclick=async e=>{
 $('#panel').addEventListener('click',async e=>{
   const b=e.target.closest('button');
   if(!b)return;
+  if('peer' in b.dataset){
+    peer=+b.dataset.peer||null;
+    await loadSupport();
+    render();
+    return;
+  }
+  if(b.id==='hook'){
+    const w=await sb.rpc('admin_webhook',{p_pw:pw,p_url:SB_URL+'/rest/v1/rpc/tg_webhook?apikey='+SB_KEY});
+    $('#hookout').textContent=w.error?w.error.message:JSON.stringify(w.data.result,null,1);
+    return;
+  }
   let r;
   if(b.dataset.tx)r=await sb.rpc('admin_tx_status',{p_pw:pw,p_id:+b.dataset.tx,p_status:b.dataset.st});
   else if(b.dataset.pk)r=await sb.rpc('admin_package_image',{p_pw:pw,p_id:+b.dataset.pk,p_url:$('#pi_'+b.dataset.pk).value.trim()});
   else if(b.id==='addph'&&$('#nu').value.trim())r=await sb.rpc('admin_avatar',{p_pw:pw,p_id:null,p_url:$('#nu').value.trim()});
   else if(b.dataset.del)r=await sb.rpc('admin_avatar',{p_pw:pw,p_id:+b.dataset.del,p_url:null});
+  else if(b.id==='reply'&&$('#rb').value.trim())r=await sb.rpc('admin_support_reply',{p_pw:pw,p_code:peer,p_body:$('#rb').value.trim()});
   else return;
   if(r.error)return;
   await load();
+  await loadSupport();
   render();
 });
 </script>
