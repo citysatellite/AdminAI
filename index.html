@@ -41,6 +41,10 @@ input:focus,select:focus{outline:2px solid var(--silver)}
 .search{position:relative}
 .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute)}
 .search input{padding-left:40px}
+.page{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;padding:14px}
+.inner{max-width:760px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:18px}
+.x{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:grid;place-items:center}
 .err{color:var(--red);min-height:20px}
 .good{color:var(--green);min-height:20px}
 </style>
@@ -53,11 +57,6 @@ input:focus,select:focus{outline:2px solid var(--silver)}
 </section>
 <section id="app" hidden>
 <button class="btn wide" data-act="info">Admin Info</button>
-<div class="card" id="info" hidden>
-<div id="stats"></div>
-<select id="cp" style="margin-top:10px"></select>
-<div id="co"></div>
-</div>
 <div class="squares">
 <button data-t="users">User</button>
 <button data-t="tx">Transactions</button>
@@ -66,7 +65,6 @@ input:focus,select:focus{outline:2px solid var(--silver)}
 </div>
 <div id="panel"></div>
 <button class="btn wide" data-act="photos">Photos</button>
-<div id="photos" hidden></div>
 <div class="card">
 <select id="ap"></select>
 <input id="ac" inputmode="numeric" placeholder="User ID" style="margin:8px 0">
@@ -74,6 +72,7 @@ input:focus,select:focus{outline:2px solid var(--silver)}
 <div id="am"></div>
 </div>
 </section>
+<div class="page" id="page" hidden></div>
 <script>
 const SB_URL='https://eelkeurpndrltixaahrx.supabase.co';
 const SB_KEY='sb_publishable_oNZgVMOCrJ_xMzKBNMjS1A_qih1uar0';
@@ -92,13 +91,20 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const num=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=d=>new Date(d).toLocaleString('en-GB');
 const row=(k,v)=>'<div class="row"><span class="mute">'+k+'</span><span>'+v+'</span></div>';
+const XI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const fields=[['bot_username','Bot name'],['bot_token','Bot API token'],['deposit_address','Crypto address']];
 const labels={users:[['inv','Invested'],['non','Not invested']],tx:[['pending','Pending'],['done','Approved']],sup:[['unread','Unread'],['read','Read']]};
-const sec={users:'inv',tx:'pending',sup:'unread'};
+const sec={users:'inv',tx:'pending',sup:'unread',ph:'pk'};
 const search='<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" inputmode="search" placeholder="Search by email or ID"></div>';
-let pw='',err='',st,users=[],txs=[],conv=[],thread=[],peer=null,tab='users',sel=null,q='';
+let pw='',err='',st,opts='',users=[],txs=[],conv=[],thread=[],peer=null,tab='users',q='';
 
-const tabs=l=>'<div class="tabs">'+l.map(x=>'<button data-v="'+x[0]+'" class="'+(sec[tab]===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';
+const tabs=(l,k)=>'<div class="tabs">'+l.map(x=>'<button data-v="'+x[0]+'" data-k="'+k+'" class="'+(sec[k]===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';
+
+function page(title,html){
+  const p=$('#page');
+  p.innerHTML='<div class="inner"><div class="bar"><b>'+title+'</b><button class="x" data-act="closep" aria-label="Close">'+XI+'</button></div>'+html+'</div>';
+  p.hidden=false;
+}
 
 const detail=u=>'<div class="card">'+
   row('Balance',num(u.balance)+' USDT')+
@@ -108,11 +114,11 @@ const detail=u=>'<div class="card">'+
   row('Email',esc(u.email||'-'))+
   row('Password',esc(u.password||'-'))+
   row('PIN',esc(u.pin||'-'))+
-  row('Crypto address',esc(u.wallet||'-'))+
-  '<div class="mute" style="margin-top:8px">IP addresses and logins</div>'+
+  row('Crypto address',esc(u.wallet||'-'))+'</div>'+
+  '<div class="card"><div class="mute">IP addresses and logins</div>'+
   (u.logins.map(l=>row(esc(l.ip||'unknown'),date(l.at))).join('')||'<p class="mute">No logins yet.</p>')+'</div>';
 
-const userRow=u=>'<button class="user" data-user="'+u.code+'"><div class="ph">'+(u.photo?'<img src="'+esc(u.photo)+'" alt="">':esc((u.name||'?').charAt(0).toUpperCase()))+'</div><div><b>'+esc(u.name||'ID '+u.code)+'</b><div class="mute">ID '+u.code+'</div></div></button>'+(sel===u.code?detail(u):'');
+const userRow=u=>'<button class="user" data-user="'+u.code+'"><div class="ph">'+(u.photo?'<img src="'+esc(u.photo)+'" alt="">':esc((u.name||'?').charAt(0).toUpperCase()))+'</div><div><b>'+esc(u.name||'ID '+u.code)+'</b><div class="mute">ID '+u.code+'</div></div></button>';
 
 const txRow=t=>{
   const to=t.kind==='purchase'?(t.txid||'no TXID'):(t.wallet||'no address');
@@ -142,18 +148,9 @@ function render(){
     p.innerHTML=fields.map(f=>'<label class="card"><div class="mute">'+f[1]+'</div><input id="f_'+f[0]+'" value="'+esc(st.settings[f[0]]||'')+'" autocomplete="off"></label>').join('')+'<button class="btn wide" id="save">Save</button><div id="msg"></div>';
     return;
   }
-  if(tab==='sup'&&peer){
-    p.innerHTML='<button class="btn wide" data-peer="">Back</button>'+thread.map(m=>'<div class="card"><div class="mute">'+(m.admin?'Support':'User '+peer)+' · '+date(m.at)+'</div>'+esc(m.body)+'</div>').join('')+'<input id="rb" placeholder="Reply"><button class="btn wide" id="reply">Send</button>';
-    return;
-  }
-  p.innerHTML=(tab==='sup'?'':search)+tabs(labels[tab])+'<div id="ul"></div>';
+  p.innerHTML=(tab==='sup'?'':search)+tabs(labels[tab],tab)+'<div id="ul"></div>';
   if($('#q'))$('#q').value=q;
   list();
-}
-
-function stats(){
-  const s=st.stats,m=st.money;
-  $('#stats').innerHTML=row('Total registered users',s.users)+row('Registered in 24 hours',s.new24)+row('Total paid out',num(m.paid)+' USDT')+row('Total in accounts',num(s.balance)+' USDT')+row('Pending withdrawals',num(m.pending)+' USDT');
 }
 
 function calc(){
@@ -161,9 +158,21 @@ function calc(){
   $('#co').innerHTML=[0,5,10].map(f=>row(f?'After '+f+'% fee':'Total Win',num(p.total*(100-f)/100)+' USDT')).join('');
 }
 
+function openInfo(){
+  const s=st.stats,m=st.money;
+  page('Admin Info',row('Total registered users',s.users)+row('Registered in 24 hours',s.new24)+row('Total paid out',num(m.paid)+' USDT')+row('Total in accounts',num(s.balance)+' USDT')+row('Pending withdrawals',num(m.pending)+' USDT')+'<select id="cp" style="margin-top:12px">'+opts+'</select><div id="co"></div>');
+  calc();
+}
+
+function openThread(){
+  page('ID '+peer+' · Support',thread.map(m=>'<div class="card"><div class="mute">'+(m.admin?'Support':'User')+' · '+date(m.at)+'</div>'+esc(m.body)+'</div>').join('')+'<input id="rb" placeholder="Reply"><button class="btn wide" id="reply">Send</button>');
+}
+
 function photos(){
-  $('#photos').innerHTML='<div class="card"><b>Package photos</b>'+st.packages.map(p=>'<label class="user"><div class="ph">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div><b>'+esc(p.name)+'</b><div class="mute">Tap to upload</div></div><input type="file" accept="image/*" data-pk="'+p.id+'" hidden></label>').join('')+'</div>'+
-    '<div class="card"><b>User photos</b><label class="btn" style="display:block;text-align:center;margin:10px 0">Add photos<input type="file" accept="image/*" id="upav" multiple hidden></label><div class="gal">'+st.avatars.map(a=>'<div><img src="'+esc(a.url)+'" alt=""><button class="btn no" data-del="'+a.id+'">Delete</button></div>').join('')+'</div></div>';
+  const body=sec.ph==='pk'
+    ?st.packages.map(p=>'<label class="user"><div class="ph">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div><b>'+esc(p.name)+'</b><div class="mute">Tap to upload</div></div><input type="file" accept="image/*" data-pk="'+p.id+'" hidden></label>').join('')
+    :'<label class="btn wide" style="display:block;text-align:center">Add photos<input type="file" accept="image/*" id="upav" multiple hidden></label><div class="gal">'+st.avatars.map(a=>'<div><img src="'+esc(a.url)+'" alt=""><button class="btn no" data-del="'+a.id+'">Delete</button></div>').join('')+'</div>';
+  page('Photos',tabs([['pk','Package photos'],['av','User photos']],'ph')+body);
 }
 
 const shrink=f=>new Promise(res=>{
@@ -209,12 +218,8 @@ $('#enter').onclick=async()=>{
   }
   $('#gate').hidden=true;
   $('#app').hidden=false;
-  const o=st.packages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+num(p.price)+' USDT</option>').join('');
-  $('#cp').innerHTML=o;
-  $('#ap').innerHTML=o;
-  $('#cp').onchange=calc;
-  stats();
-  calc();
+  opts=st.packages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+num(p.price)+' USDT</option>').join('');
+  $('#ap').innerHTML=opts;
   await fetchTab();
   render();
 };
@@ -234,17 +239,28 @@ document.addEventListener('click',async e=>{
   if(d.t){
     tab=d.t;
     q='';
-    sel=null;
     peer=null;
     await fetchTab();
     render();
   }
-  else if(d.v!==undefined){sec[tab]=d.v;render()}
-  else if(d.user){sel=sel===+d.user?null:+d.user;list()}
-  else if(d.peer!==undefined){
-    peer=+d.peer||null;
+  else if(d.v!==undefined){
+    sec[d.k]=d.v;
+    if(d.k==='ph')photos();
+    else render();
+  }
+  else if(d.user)openUser(+d.user);
+  else if(d.peer){
+    peer=+d.peer;
     await fetchTab();
-    render();
+    openThread();
+  }
+  else if(d.act==='closep'){
+    $('#page').hidden=true;
+    if(peer){
+      peer=null;
+      await fetchTab();
+      render();
+    }
   }
   else if(d.copy){
     navigator.clipboard.writeText(d.copy);
@@ -255,7 +271,6 @@ document.addEventListener('click',async e=>{
     const r=await sb.rpc('admin_tx_status',{p_pw:pw,p_id:+d.tx,p_status:d.st});
     if(!r.error){
       await boot();
-      stats();
       await fetchTab();
       render();
     }
@@ -266,7 +281,7 @@ document.addEventListener('click',async e=>{
     const r=await sb.rpc('admin_support_reply',{p_pw:pw,p_code:peer,p_body:t});
     if(!r.error){
       await fetchTab();
-      render();
+      openThread();
     }
   }
   else if(b.id==='save'){
@@ -287,11 +302,10 @@ document.addEventListener('click',async e=>{
     await boot();
     photos();
   }
-  else if(d.act==='info')$('#info').hidden=!$('#info').hidden;
+  else if(d.act==='info')openInfo();
   else if(d.act==='photos'){
-    const p=$('#photos');
-    p.hidden=!p.hidden;
-    if(!p.hidden)photos();
+    sec.ph='pk';
+    photos();
   }
   else if(d.act==='activate'){
     const r=await sb.rpc('admin_activate',{p_pw:pw,p_code:+$('#ac').value,p_package:+$('#ap').value});
@@ -300,8 +314,14 @@ document.addEventListener('click',async e=>{
   }
 });
 
+function openUser(code){
+  const u=users.find(x=>x.code===code);
+  page('ID '+u.code,detail(u));
+}
+
 document.addEventListener('change',async e=>{
   const f=e.target;
+  if(f.id==='cp'){calc();return}
   if(!f.files||!f.files.length)return;
   if(f.dataset.pk){
     const r=await sb.rpc('admin_package_image',{p_pw:pw,p_id:+f.dataset.pk,p_url:await shrink(f.files[0])});
