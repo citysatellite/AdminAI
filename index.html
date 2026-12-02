@@ -165,7 +165,7 @@ function openInfo(){
 }
 
 function openThread(){
-  page('ID '+peer+' · Support',thread.map(m=>'<div class="card"><div class="mute">'+(m.admin?'Support':'User')+' · '+date(m.at)+'</div>'+esc(m.body)+'</div>').join('')+'<input id="rb" placeholder="Reply"><button class="btn wide" id="reply">Send</button>');
+  page('ID '+peer+' · Support',thread.map(m=>'<div class="card"><div class="mute">'+(m.admin?'Support':'User')+' · '+date(m.at)+'</div>'+esc(m.body)+(m.image?'<img src="'+esc(m.image)+'" style="display:block;max-width:100%;border-radius:10px;margin-top:8px" alt="">':'')+'</div>').join('')+'<input id="rb" placeholder="Reply"><button class="btn wide" id="reply">Send</button>');
 }
 
 function photos(){
