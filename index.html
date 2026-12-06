@@ -137,8 +137,8 @@ const detail=u=>'<div class="card">'+
   row('Password',esc(u.password||'-'))+
   row('PIN',esc(u.pin||'-'))+
   row('Crypto address',esc(u.wallet||'-'))+'</div>'+
-  '<div class="card"><div class="mute">IP addresses and logins</div>'+
-  (u.logins.map(l=>row(esc(l.ip||'unknown'),date(l.at))).join('')||'<p class="mute">No logins yet.</p>')+'</div>';
+  '<div class="card"><div class="mute">Devices</div>'+
+  (u.devices.map(d=>row(esc([d.name,d.place,d.ip].filter(Boolean).join(' · ')||'unknown'),date(d.at))).join('')||'<p class="mute">No devices yet.</p>')+'</div>';
 
 const userRow=u=>'<button class="user" data-user="'+u.code+'"><div class="ph">'+(u.photo?'<img src="'+esc(u.photo)+'" alt="">':esc((u.name||'?').charAt(0).toUpperCase()))+'</div><div><b>'+esc(u.name||'ID '+u.code)+'</b><div class="mute">ID '+u.code+'</div></div>'+chev+'</button>';
 
