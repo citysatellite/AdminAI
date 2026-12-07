@@ -5,94 +5,108 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OneAI Admin</title>
 <style>
-:root{--bg:#07090d;--s1:#0e131b;--s2:#171e2a;--line:rgba(255,255,255,.08);--text:#f3efe6;--mute:#8c95a6;--gold:#dcbc78;--grad:linear-gradient(135deg,#f0d9a2,#bb8d41);--ink:#1b1405;--ok:#43d19e;--bad:#f0706f;--tint:rgba(220,188,120,.13);--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+:root{--line:rgba(205,210,220,.5);--lineh:#eceff4;--text:#fff;--mute:#98a2b3;--sil:#d9dde4;--ok:#43d19e;--bad:#f0706f;--g1:linear-gradient(135deg,#0c3280,#02050c 50%,#0c3280);--g2:linear-gradient(45deg,#0c3280,#02050c 50%,#0c3280);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{background:radial-gradient(120% 50% at 50% -8%,var(--tint),transparent 60%),var(--bg);color:var(--text);font:14px/1.45 var(--font);font-variant-numeric:tabular-nums;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 48px;max-width:760px;margin:0 auto;min-height:100vh}
+body{background:#000;color:var(--text);font:14px/1.45 var(--font);font-variant-numeric:tabular-nums;min-height:100vh;padding-top:env(safe-area-inset-top,0px)}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-button{font:inherit;color:inherit;cursor:pointer}
-input,select{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--text);font:inherit;margin-bottom:10px}
-input::placeholder{color:var(--mute)}
-input:focus,select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px var(--tint)}
-.brand{font:600 26px/1.1 var(--serif)}
-.gate{min-height:80vh;display:grid;align-content:center;gap:12px;text-align:center;max-width:380px;margin:0 auto}
-.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:600;background:var(--grad);color:var(--ink)}
-.btn.ok{background:var(--ok);color:#04271a}
-.btn.no{background:var(--bad);color:#2a0606}
-label.btn{display:block;text-align:center}
-.wide{width:100%;margin-top:10px}
-.card{display:block;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
+input,select{width:100%;height:46px;margin-bottom:10px;padding:0 14px;border:1px solid var(--line);border-radius:0;background:#000;color:var(--text);font:inherit}
+input:focus,select:focus{outline:0;border-color:var(--lineh);box-shadow:0 0 0 1px var(--lineh)}
+input[readonly]{color:var(--mute)}
+.gate{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 38px}
+.field,.search{display:flex;align-items:center;gap:12px;height:46px;padding:0 14px;border:1px solid var(--line);color:var(--mute)}
+.field:focus-within,.search:focus-within{border-color:var(--lineh);color:var(--lineh);box-shadow:0 0 0 1px var(--lineh),0 0 18px rgba(217,221,228,.2)}
+.field input,.search input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--text)}
+.search{flex:1}
+.login{height:46px;border:0;background:var(--sil);color:#000;font-weight:600}
+.err{color:var(--bad)}
+.good{color:var(--ok)}
+.note{margin-top:8px}
+.note:empty{display:none}
+.info{display:flex;justify-content:space-between;align-items:center;width:100%;height:56px;padding:0 18px;border:0;border-bottom:1px solid var(--line);background:var(--g1);font-size:16px;font-weight:600;text-align:left}
+.info svg{transition:transform .2s}
+.info.open svg{transform:rotate(180deg)}
+.infop{padding:6px 18px 14px;border-bottom:1px solid var(--line);background:var(--g1)}
+.pad{padding:14px 16px}
+.win{margin-bottom:14px;padding:12px 16px;border:1px solid var(--line);background:var(--g1)}
+.win input:last-child,.win select:last-child{margin-bottom:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(205,210,220,.18)}
 .row:last-child{border:0}
-.row span:last-child{word-break:break-all;text-align:right}
+.row .v{flex:1;text-align:right;overflow-wrap:anywhere}
 .mute{color:var(--mute)}
-.cap{font-size:12px;opacity:.7;margin-bottom:2px}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-.pill{border-radius:999px;border:1px solid var(--line);background:var(--s1);padding:9px 16px;font-weight:600;color:var(--gold)}
-.seg{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
-.seg button{flex:none;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--mute);font-weight:600}
-.seg button.on{background:var(--grad);color:var(--ink);border:0}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:12px 0;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
-.tabs button{border:0;border-radius:12px;background:none;color:var(--mute);padding:10px;font-weight:600}
-.tabs button.on{background:var(--s2);color:var(--gold)}
-.user{display:flex;align-items:center;gap:12px;width:100%;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:left;margin-bottom:10px}
-.user>div:not(.ph){flex:1}
-.user>svg{color:var(--mute);flex:none}
-.ph{width:48px;height:48px;border-radius:50%;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center;font:600 18px var(--serif);overflow:hidden;flex:none}
-.ph img{width:100%;height:100%;object-fit:cover}
-.chip{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--tint);color:var(--gold);font-size:12px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.addr{display:flex;gap:10px;align-items:center;margin:8px 0}
-.addr span{flex:1;word-break:break-all;color:var(--mute);font-size:13px}
-.addr button{padding:7px 12px}
+.c{text-align:center}
+.cap{margin-bottom:6px;font-size:12px;color:var(--mute)}
+.gap{margin-top:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.sq{aspect-ratio:1;display:grid;place-items:center;padding:0;border:1px solid var(--line);background:var(--g2);color:#fff}
+.sq svg{width:38%;height:38%}
+.sq.red{background:linear-gradient(45deg,#6e0010,#e11d2e 50%,#6e0010)}
+.btn{height:46px;padding:0 20px;border:0;background:var(--sil);color:#000;font-weight:600}
+.btn.wide{width:100%}
+.btn.line{border:1px solid var(--line);background:#000;color:#fff}
+.btn.no{border:1px solid var(--bad);background:#000;color:var(--bad)}
+.btn.red{background:#c4152a;color:#fff}
+label.btn{display:grid;place-items:center}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.trio .btn{padding:0}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.addr{margin:10px 0;overflow-wrap:anywhere}
+.fig{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;margin-bottom:4px}
+.fig span:nth-child(2){text-align:center}
+.fig b{text-align:right}
+.page{position:fixed;inset:0;z-index:10;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 40px;background:#000}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.head.end{justify-content:flex-end}
+.ttl{font-size:18px;font-weight:600}
+.x{width:46px;height:46px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--line);background:#000;color:#fff}
+.x.s{width:34px;height:34px}
+.tabs2,.tabs3,.pcts{display:grid;gap:10px;margin-bottom:14px}
+.tabs2{grid-template-columns:1fr 1fr}
+.tabs3{grid-template-columns:repeat(3,1fr)}
+.pcts{grid-template-columns:repeat(5,1fr)}
+.tab{display:flex;justify-content:space-between;align-items:center;gap:8px;height:48px;padding:0 14px;border:1px solid var(--line);background:#000;font-weight:600}
+.tab.on{border-color:var(--lineh);background:var(--g1)}
+.tabs3 .tab,.pcts .tab{justify-content:center;padding:0}
+.item{display:flex;justify-content:space-between;align-items:center;width:100%;height:52px;margin-bottom:10px;padding:0 16px;border:1px solid var(--line);background:#000;font-size:15px}
+.pen{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--line);background:none;color:#fff}
+.pen svg{width:18px;height:18px}
+.slot{display:grid;grid-template-columns:56px 1fr auto auto;align-items:center;gap:10px;margin-bottom:10px;padding:10px;border:1px solid var(--line)}
+.slot .btn{height:38px;padding:0 12px}
+.th{width:56px;height:56px;border:1px solid var(--line);overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
 .gal div{display:grid;gap:6px}
-.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%}
-.search{position:relative}
-.search svg{position:absolute;left:14px;top:14px;color:var(--mute)}
-.search input{padding-left:42px}
-.li{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;padding:6px 2px;text-align:left}
-.li b{flex:1;font-weight:600}
-.msg{width:fit-content;max-width:82%;background:var(--s1);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:9px 13px;margin:6px 0}
-.msg.me{margin-left:auto;background:var(--grad);color:var(--ink);border:0;border-radius:18px 18px 6px 18px}
-.msg img{display:block;max-width:100%;border-radius:12px;margin-top:8px}
-.page{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}
-.inner{max-width:760px;margin:0 auto}
-.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.ttl{font:600 22px/1.2 var(--serif)}
-.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--s1);color:var(--text);display:grid;place-items:center;padding:0}
-.err{color:var(--bad);min-height:20px}
-.good{color:var(--ok);min-height:20px}
+.gal img{width:100%;aspect-ratio:1;object-fit:cover}
+.gal .btn{height:34px;padding:0}
+.chat{display:flex;flex-direction:column;gap:6px;padding-bottom:96px}
+.msg{max-width:78%;align-self:flex-start;padding:9px 13px;border:1px solid var(--line);border-radius:18px 18px 18px 4px;background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.msg.me{align-self:flex-end;border-radius:18px 18px 4px 18px;background:var(--g1)}
+.msg.del{opacity:.45}
+.msg img{display:block;max-width:100%;margin-bottom:4px}
+.msg time{display:block;margin-top:2px;font-size:11px;color:var(--mute);text-align:right}
+.comp{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#000}
+.cr{display:flex;align-items:center;gap:8px}
+.cr input{height:44px;margin:0;border-radius:22px}
+.clip,.sendb{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--sil)}
+.eb{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--mute)}
+.ov{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;background:rgba(0,0,0,.65)}
+.sheet{width:100%;height:50vh;overflow-y:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#000}
+.sheet.auto{height:auto}
+.sbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+</style>
 </style>
 </style>
 </head>
 <body>
 <section class="gate" id="gate">
-<div class="brand">OneAI</div>
-<p class="mute">Admin panel</p>
-<input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Password" autocomplete="off">
-<button class="btn" id="enter">Enter</button>
-<div class="err" id="err"></div>
+<div class="field"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Password"></div>
+<button class="login" id="enter">Login</button>
+<div class="err c" id="err"></div>
 </section>
-<section id="app" hidden>
-<header class="top"><div class="brand">OneAI Admin</div><button class="pill" data-act="info">Admin Info</button></header>
-<div class="seg">
-<button data-t="users">User</button>
-<button data-t="tx">Transactions</button>
-<button data-t="sup">Support</button>
-<button data-t="secret">Secret settings</button>
-</div>
-<div id="panel"></div>
-<div class="card"><button class="li" data-act="photos"><b>Photos</b><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
-<div class="card">
-<div class="cap">Activate package</div>
-<select id="ap"></select>
-<input id="ac" inputmode="numeric" placeholder="User ID">
-<button class="btn wide" data-act="activate">Activate package</button>
-<div id="am"></div>
-</div>
-</section>
+<section id="app" hidden></section>
 <div class="page" id="page" hidden></div>
+<div id="sheet" hidden></div>
 <script>
 const SB_URL='https://eelkeurpndrltixaahrx.supabase.co';
 const SB_KEY='sb_publishable_oNZgVMOCrJ_xMzKBNMjS1A_qih1uar0';
@@ -109,98 +123,45 @@ const sb={rpc:(f,x)=>call('/rpc/'+f,{method:'POST',body:JSON.stringify(x)})};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const date=d=>new Date(d).toLocaleString('en-GB');
-const row=(k,v)=>'<div class="row"><span class="mute">'+k+'</span><span>'+v+'</span></div>';
-const XI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const chev='<svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
-const fields=[['bot_username','Bot name'],['bot_token','Bot API token'],['deposit_address','Crypto address']];
-const labels={users:[['inv','Invested'],['non','Not invested']],tx:[['pending','Pending'],['done','Approved']],sup:[['unread','Unread'],['read','Read']]};
-const sec={users:'inv',tx:'pending',sup:'unread',ph:'pk'};
-const search='<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" inputmode="search" placeholder="Search by email or ID"></div>';
-let pw='',err='',st,opts='',users=[],txs=[],conv=[],thread=[],peer=null,tab='users',q='';
-
-const tabs=(l,k)=>'<div class="tabs">'+l.map(x=>'<button data-v="'+x[0]+'" data-k="'+k+'" class="'+(sec[k]===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';
-
-function page(title,html){
-  const p=$('#page');
-  p.innerHTML='<div class="inner"><div class="bar"><b class="ttl">'+title+'</b><button class="x" data-act="closep" aria-label="Close">'+XI+'</button></div>'+html+'</div>';
-  p.hidden=false;
-}
-
-const detail=u=>'<div class="card">'+
-  row('Balance',num(u.balance)+' USDT')+
-  row('Pending withdrawal',num(u.pending)+' USDT')+
-  row('Total withdrawn',num(u.withdrawn)+' USDT')+
-  row('Total invited',u.invited)+
-  row('Registered',date(u.created_at))+
-  row('Email',esc(u.email||'-'))+
-  row('Password',esc(u.password||'-'))+
-  row('PIN',esc(u.pin||'-'))+
-  row('Crypto address',esc(u.wallet||'-'))+'</div>'+
-  '<div class="card"><div class="mute">Devices</div>'+
-  (u.devices.map(d=>row(esc([d.name,d.place,d.ip].filter(Boolean).join(' · ')||'unknown'),date(d.at))).join('')||'<p class="mute">No devices yet.</p>')+'</div>';
-
-const userRow=u=>'<button class="user" data-user="'+u.code+'"><div class="ph">'+(u.photo?'<img src="'+esc(u.photo)+'" alt="">':esc((u.name||'?').charAt(0).toUpperCase()))+'</div><div><b>'+esc(u.name||'ID '+u.code)+'</b><div class="mute">ID '+u.code+'</div></div>'+chev+'</button>';
-
-const txRow=t=>{
-  const to=t.kind==='purchase'?(t.txid||'no TXID'):(t.wallet||'no address');
-  const send=t.kind==='withdraw'?num(t.net)+' USDT':'AI '+t.package_id;
-  return '<div class="card"><b>ID '+t.code+'</b><span class="chip">'+esc(t.kind)+'</span>'+
-    '<div class="addr"><span>'+esc(to)+'</span><button class="btn" data-copy="'+esc(to)+'">Copy</button></div>'+
-    row('Amount',num(t.amount)+' USDT')+row(t.kind==='withdraw'?'To send':'Package',send)+row('Date',date(t.created_at))+
-    (t.status==='pending'?'<div class="pair"><button class="btn ok" data-tx="'+t.id+'" data-st="done">Approve</button><button class="btn no" data-tx="'+t.id+'" data-st="rejected">Reject</button></div>':'<div class="'+(t.status==='done'?'good':'err')+'">'+(t.status==='done'?'Approved':'Rejected')+'</div>')+'</div>';
+const z2=n=>String(n).padStart(2,'0');
+const date=d=>{const t=new Date(d);return z2(t.getDate())+'.'+z2(t.getMonth()+1)+'.'+t.getFullYear()+' '+z2(t.getHours())+':'+z2(t.getMinutes())};
+const row=(k,v,x)=>'<div class="row"><span class="mute">'+k+'</span><span class="v">'+v+'</span>'+(x||'')+'</div>';
+const ic=p=>'<svg width="24" height="24" viewBox="0 0 24 24">'+p+'</svg>';
+const I={
+  x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  down:ic('<path d="M6 9l6 6 6-6"/>'),
+  right:ic('<path d="M9 6l6 6-6 6"/>'),
+  search:ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  pen:ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  clip:ic('<path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7"/>'),
+  send:ic('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+  users:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+  hand:ic('<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><rect x="2.5" y="2.5" width="9" height="5.5" rx="1"/><circle cx="7" cy="5.25" r="1.2"/><rect x="12.5" y="4.5" width="9" height="5.5" rx="1"/><circle cx="17" cy="7.25" r="1.2"/>'),
+  photo:ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'),
+  sup:ic('<circle cx="12" cy="9.5" r="3.2"/><path d="M5.5 21c.4-3.4 3-5.3 6.5-5.3s6.1 1.9 6.5 5.3"/><path d="M5.5 11V9.5a6.5 6.5 0 0113 0V11"/><rect x="3.5" y="10.5" width="3" height="5" rx="1"/><rect x="17.5" y="10.5" width="3" height="5" rx="1"/><path d="M19 15.5v1a2 2 0 01-2 2h-2.5"/>'),
+  gear:ic('<path d="M10.29 4.59 L11.30 2.02 L12.70 2.02 L13.71 4.59 L16.03 5.55 L18.56 4.45 L19.55 5.44 L18.45 7.97 L19.41 10.29 L21.98 11.30 L21.98 12.70 L19.41 13.71 L18.45 16.03 L19.55 18.56 L18.56 19.55 L16.03 18.45 L13.71 19.41 L12.70 21.98 L11.30 21.98 L10.29 19.41 L7.97 18.45 L5.44 19.55 L4.45 18.56 L5.55 16.03 L4.59 13.71 L2.02 12.70 L2.02 11.30 L4.59 10.29 L5.55 7.97 L4.45 5.44 L5.44 4.45 L7.97 5.55Z"/><circle cx="12" cy="12" r="3.2"/>'),
+  pct:ic('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.3"/><circle cx="17" cy="17" r="2.3"/>'),
+  key:ic('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>'),
+  rad:ic('<circle cx="12" cy="12" r="11"/><path fill="currentColor" d="M7.20 3.69 A9.6 9.6 0 0 1 16.80 3.69 L13.80 8.88 A3.6 3.6 0 0 0 10.20 8.88 Z"/><path fill="currentColor" d="M21.60 12.00 A9.6 9.6 0 0 1 16.80 20.31 L13.80 15.12 A3.6 3.6 0 0 0 15.60 12.00 Z"/><path fill="currentColor" d="M7.20 20.31 A9.6 9.6 0 0 1 2.40 12.00 L8.40 12.00 A3.6 3.6 0 0 0 10.20 15.12 Z"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/>')
 };
+const fields=[['bot_username','Bot name'],['bot_token','Bot API'],['deposit_address','Crypto address']];
+const sec={users:'inv',wd:'pending',sup:'unread',ph:'pk'};
+const qs={users:'',wd:'',sup:''};
+const trail=[];
+let pw='',st=null,users=[],wds=[],deps=[],conv=[],thread=[],peer=null,cur=null,editing=null,lp=null;
+const rpc=(f,x)=>sb.rpc(f,{p_pw:pw,...x});
+const note=(id,t,ok)=>{const m=$('#'+id);if(m){m.textContent=t;m.className='note '+(ok?'good':'err')}};
+const xb='<button class="x" data-a="sx" aria-label="Close">'+I.x+'</button>';
+const sq=(a,i)=>'<button class="sq" data-a="'+a+'" aria-label="'+a+'">'+i+'</button>';
+const head=(k,end)=>'<div class="head'+(end?' end':'')+'"><button class="x" data-a="x" aria-label="Close">'+I.x+'</button>'+(k?'<div class="search">'+I.search+'<input id="sq" data-q="'+k+'" autocomplete="off" aria-label="Search"></div>':'')+'</div>';
+const tab=(k,v,label,n)=>'<button class="tab'+(sec[k]===v?' on':'')+'" data-a="tab" data-k="'+k+'" data-v="'+v+'"><span>'+label+'</span>'+(n===undefined?'':'<span>'+n+'</span>')+'</button>';
+const opts=()=>st.packages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+num(p.price)+' USDT</option>').join('');
+const sumBy=s=>wds.filter(w=>w.status===s).reduce((a,w)=>a+Number(w.amount),0);
 
-const convRow=c=>'<button class="user" data-peer="'+c.code+'"><div><b>'+esc(c.name||'ID '+c.code)+'</b> <span class="mute">ID '+c.code+'</span><div class="mute">'+esc(c.last)+'</div></div>'+chev+'</button>';
-
-function list(){
-  const k=q.trim().toLowerCase();
-  const hit=(c,e)=>!k||String(c).includes(k)||(e||'').toLowerCase().includes(k);
-  let h;
-  if(tab==='users')h=users.filter(u=>u.invested===(sec.users==='inv')&&hit(u.code,u.email)).map(userRow).join('');
-  else if(tab==='tx')h=txs.filter(t=>(t.status==='pending')===(sec.tx==='pending')&&hit(t.code,t.email)).map(txRow).join('');
-  else h=conv.filter(c=>(c.unread>0)===(sec.sup==='unread')).map(convRow).join('');
-  $('#ul').innerHTML=h||'<p class="mute">Nothing here.</p>';
-}
-
-function render(){
-  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  const p=$('#panel');
-  if(tab==='secret'){
-    p.innerHTML=fields.map(f=>'<label class="card"><div class="mute">'+f[1]+'</div><input id="f_'+f[0]+'" value="'+esc(st.settings[f[0]]||'')+'" autocomplete="off"></label>').join('')+'<button class="btn wide" id="save">Save</button><div id="msg"></div>';
-    return;
-  }
-  p.innerHTML=(tab==='sup'?'':search)+tabs(labels[tab],tab)+'<div id="ul"></div>';
-  if($('#q'))$('#q').value=q;
-  list();
-}
-
-function calc(){
-  const p=st.packages.find(x=>x.id==$('#cp').value);
-  $('#co').innerHTML=[0,5,10].map(f=>row(f?'After '+f+'% fee':'Total Win',num(p.total*(100-f)/100)+' USDT')).join('');
-}
-
-function openInfo(){
-  const s=st.stats,m=st.money;
-  page('Admin Info','<div class="card">'+row('Total registered users',s.users)+row('Registered in 24 hours',s.new24)+row('Total paid out',num(m.paid)+' USDT')+row('Total in accounts',num(s.balance)+' USDT')+row('Pending withdrawals',num(m.pending)+' USDT')+'</div><div class="card"><select id="cp">'+opts+'</select><div id="co"></div></div>');
-  calc();
-}
-
-function openThread(){
-  page('ID '+peer+' · Support',thread.map(m=>'<div class="msg'+(m.admin?' me':'')+'"><div class="cap">'+(m.admin?'Support':'User')+' · '+date(m.at)+'</div>'+esc(m.body)+(m.image?'<img src="'+esc(m.image)+'" alt="">':'')+'</div>').join('')+'<input id="rb" placeholder="Reply"><button class="btn wide" id="reply">Send</button>');
-}
-
-function photos(){
-  const body=sec.ph==='pk'
-    ?st.packages.map(p=>'<label class="user"><div class="ph">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'</div><div><b>'+esc(p.name)+'</b><div class="mute">Tap to upload</div></div><input type="file" accept="image/*" data-pk="'+p.id+'" hidden></label>').join('')
-    :'<label class="btn wide">Add photos<input type="file" accept="image/*" id="upav" multiple hidden></label><div class="gal">'+st.avatars.map(a=>'<div><img src="'+esc(a.url)+'" alt=""><button class="btn no" data-del="'+a.id+'">Delete</button></div>').join('')+'</div>';
-  page('Photos',tabs([['pk','Package photos'],['av','User photos']],'ph')+body);
-}
-
-const shrink=f=>new Promise(res=>{
+const shrink=(f,m=256)=>new Promise(res=>{
   const img=new Image();
   img.onload=()=>{
-    const s=Math.min(1,256/Math.max(img.width,img.height));
+    const s=Math.min(1,m/Math.max(img.width,img.height));
     const c=document.createElement('canvas');
     c.width=Math.round(img.width*s);
     c.height=Math.round(img.height*s);
@@ -210,152 +171,432 @@ const shrink=f=>new Promise(res=>{
   img.src=URL.createObjectURL(f);
 });
 
-async function boot(){
-  const r=await sb.rpc('admin_overview',{p_pw:pw});
-  if(r.error){err=r.error.message;return false}
-  st=r.data;
-  return true;
+function sheet(top,body,auto){
+  const s=$('#sheet');
+  s.innerHTML='<div class="ov"><div class="sheet'+(auto?' auto':'')+'"><div class="sbar">'+top+'</div>'+body+'</div></div>';
+  s.hidden=false;
 }
 
-async function fetchTab(){
-  if(tab==='users')users=(await sb.rpc('admin_users',{p_pw:pw})).data||[];
-  else if(tab==='tx')txs=(await sb.rpc('admin_transactions',{p_pw:pw})).data||[];
-  else if(tab==='sup'){
-    conv=(await sb.rpc('admin_support',{p_pw:pw,p_code:null})).data||[];
-    if(peer)thread=(await sb.rpc('admin_support',{p_pw:pw,p_code:peer})).data||[];
+function closeSheet(){
+  $('#sheet').hidden=true;
+  $('#sheet').innerHTML='';
+}
+
+function drawInfo(){
+  const s=st.stats;
+  $('#infop').innerHTML=[['Total Invest',num(s.invest)+' USDT'],['Total Invest 24H',num(s.invest24)+' USDT'],['Total Withdrawals',num(s.withdrawn)+' USDT'],['Total Withdrawals 24H',num(s.withdrawn24)+' USDT'],['Total Users',s.users],['Total Users 24H',s.users24]].map(r=>row(r[0],r[1])).join('')+
+    '<div class="cap gap">Package calculator</div><select id="cp">'+opts()+'</select><div id="co"></div>';
+  calc();
+}
+
+function calc(){
+  const p=st.packages.find(x=>x.id==$('#cp').value)||st.packages[0];
+  $('#co').innerHTML=p?[0,5,10].map(f=>row(f?'After '+f+'% fee':'Total Win',num(p.total*(100-f)/100)+' USDT')).join(''):'';
+}
+
+function drawDeps(){
+  $('#deps').innerHTML=deps.map(t=>'<div class="win"><div class="cap">Payment waiting · ID '+t.code+'</div>'+row('Package',esc(t.package||'-'))+row('Amount',num(t.amount)+' USDT')+row('TXID',esc(t.txid||'-'))+
+    '<div class="trio"><button class="btn line" data-a="copy" data-t="'+esc(t.txid||'')+'">Copy</button><button class="btn no" data-a="tx" data-id="'+t.id+'" data-s="rejected">Reject</button><button class="btn" data-a="tx" data-id="'+t.id+'" data-s="done">Approve</button></div></div>').join('');
+}
+
+function drawMain(){
+  $('#app').innerHTML='<button class="info" data-a="info"><span>Admin Info</span>'+I.down+'</button><div class="infop" id="infop" hidden></div>'+
+    '<div class="pad"><div class="grid4">'+sq('users',I.users)+sq('wd',I.hand)+sq('photo',I.photo)+sq('sup',I.sup)+'</div>'+
+    '<div class="win"><input id="au" placeholder="Email, username or ID" autocomplete="off"><select id="ap">'+opts()+'</select><button class="btn wide" data-a="activate">Activate</button><div id="am" class="note"></div></div>'+
+    '<div id="deps"></div>'+
+    '<div class="grid4">'+sq('secret',I.gear)+sq('promo',I.pct)+sq('pass',I.key)+'<button class="sq red" data-a="wipe" aria-label="wipe">'+I.rad+'</button></div></div>';
+  drawInfo();
+  drawDeps();
+}
+
+const wdCard=w=>{
+  const amt=Number(w.amount),net=w.net==null?amt:Number(w.net),fee=amt?Math.round((1-net/amt)*100):0;
+  return '<div class="win"><div class="between"><b>ID '+w.code+'</b><span><span class="mute">Total Withdrawals</span> <b>'+num(w.withdrawn)+'</b></span></div>'+
+    '<div class="addr">'+esc(w.address||'No address')+'</div>'+
+    '<div class="fig"><span>'+fee+'%</span><span>'+num(amt)+'</span><b>'+num(net)+'</b></div>'+
+    (w.status==='pending'?'<div class="trio"><button class="btn line" data-a="copy" data-t="'+esc(w.address||'')+'">Copy</button><button class="btn no" data-a="tx" data-id="'+w.id+'" data-s="rejected">Reject</button><button class="btn" data-a="tx" data-id="'+w.id+'" data-s="done">Approve</button></div>':'')+'</div>';
+};
+
+function userPage(){
+  const u=cur,e=f=>'<button class="pen" data-a="edit" data-f="'+f+'" aria-label="Edit">'+I.pen+'</button>';
+  return '<div class="head"><button class="x" data-a="x" aria-label="Close">'+I.x+'</button></div>'+
+    '<div class="win">'+row('Plan',u.plan?esc(u.plan.name)+' · '+u.plan.days+' days left':'None',e('plan'))+row('Level','Level '+u.level+' · Fee '+num(u.fee).replace('.00','')+'%',e('level'))+row('Balance',num(u.balance),e('balance'))+row('Total Withdrawals',num(u.withdrawn),e('withdrawn'))+row('Pending Withdrawals',num(u.pending),e('pending'))+'</div>'+
+    '<div class="win">'+row('Username',esc(u.username||'-'),e('username'))+row('Email',esc(u.email||'-'),e('email'))+row('Password',esc(u.password||'-'),e('password'))+row('PIN',esc(u.pin||'-'),e('pin'))+row('Wallet',esc(u.wallet||'-'),e('wallet'))+'</div>'+
+    '<div class="win">'+row('Total Network',u.network)+row('Invite',u.inviter||'-')+row('Registered',date(u.created_at))+row('Check In',u.streak)+'</div>'+
+    '<div class="win"><div class="cap">Devices</div>'+(u.devices.map(d=>row(esc([d.name,d.place,d.ip].filter(Boolean).join(' · ')||'unknown'),date(d.at))).join('')||'<p class="mute">No devices yet.</p>')+'</div>';
+}
+
+function photoPage(){
+  const slot=(k,id,name,img)=>'<div class="slot"><div class="th">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'</div><b>'+name+'</b><label class="btn line">'+(img?'Replace':'Add')+'<input type="file" accept="image/*" data-up="'+k+'" data-id="'+id+'" hidden></label>'+(img?'<button class="btn no" data-a="rm" data-k="'+k+'" data-id="'+id+'">Remove</button>':'<span></span>')+'</div>';
+  let body;
+  if(sec.ph==='pk')body=st.packages.map(p=>slot('pk',p.id,esc(p.name),p.image)).join('');
+  else if(sec.ph==='lv')body=st.levels.map(l=>slot('lv',l.id,'Level '+l.id,l.image)).join('');
+  else body='<label class="btn wide">Add photos<input type="file" accept="image/*" id="upav" multiple hidden></label><div class="gal">'+st.avatars.map(a=>'<div><img src="'+esc(a.url)+'" alt=""><button class="btn no" data-a="rm" data-k="av" data-id="'+a.id+'">Remove</button></div>').join('')+'</div>';
+  return head(null)+'<div class="tabs3">'+tab('ph','pk','Plan')+tab('ph','lv','Level')+tab('ph','av','Profile')+'</div>'+body;
+}
+
+function secretPage(){
+  return head(null,true)+fields.map(f=>'<div class="win"><div class="cap">'+f[1]+'</div><input id="f_'+f[0]+'" value="'+esc(st.settings[f[0]]||'')+'" autocomplete="off"></div>').join('')+'<button class="btn wide" data-a="savesec">Save</button><div id="sm" class="note"></div>';
+}
+
+function chatPage(){
+  return '<div class="head"><button class="x" data-a="x" aria-label="Close">'+I.x+'</button><b class="ttl">ID '+peer+'</b></div><div class="chat" id="msgs"></div>'+
+    '<div class="comp"><div class="eb" id="eb" hidden><span>Editing message</span><button class="x s" data-a="ecancel" aria-label="Cancel">'+I.x+'</button></div><div class="cr"><label class="clip">'+I.clip+'<input type="file" accept="image/*" id="cimg" hidden></label><input id="cm" placeholder="Message" autocomplete="off"><button class="sendb" data-a="send" aria-label="Send">'+I.send+'</button></div></div>';
+}
+
+const VIEW={
+  users:()=>head('users')+'<div class="tabs2">'+tab('users','inv','Invested',users.filter(u=>u.invested).length)+tab('users','non','No invest',users.filter(u=>!u.invested).length)+'</div><div id="ul"></div>',
+  wd:()=>head('wd')+'<div class="tabs2">'+tab('wd','pending','Pending',num(sumBy('pending')))+tab('wd','done','Approve',num(sumBy('done')))+'</div><div id="ul"></div>',
+  sup:()=>head('sup')+'<div class="tabs2">'+tab('sup','unread','Unread')+tab('sup','read','Read')+'</div><div id="ul"></div>',
+  photo:photoPage,
+  user:userPage,
+  chat:chatPage,
+  secret:secretPage
+};
+
+function fill(){
+  const k=trail[trail.length-1],ul=$('#ul');
+  if(!ul)return;
+  const t=(qs[k]||'').trim().toLowerCase();
+  const hit=(c,u,m)=>!t||String(c).includes(t)||(u||'').toLowerCase().includes(t)||(m||'').toLowerCase().includes(t);
+  let h='';
+  if(k==='users')h=users.filter(u=>u.invested===(sec.users==='inv')&&hit(u.code,u.username,u.email)).map(u=>'<button class="item" data-a="user" data-code="'+u.code+'"><span>'+u.code+'</span>'+I.right+'</button>').join('');
+  else if(k==='wd')h=wds.filter(w=>(w.status==='pending')===(sec.wd==='pending')&&hit(w.code,w.username,w.email)).map(wdCard).join('');
+  else if(k==='sup')h=conv.filter(c=>(c.unread>0)===(sec.sup==='unread')&&hit(c.code,c.username,c.email)).map(c=>'<button class="item" data-a="chat" data-code="'+c.code+'"><span>'+c.code+'</span>'+I.right+'</button>').join('');
+  ul.innerHTML=h||'<p class="mute c">Nothing here.</p>';
+}
+
+function fillMsgs(){
+  $('#msgs').innerHTML=thread.map(x=>'<div class="msg'+(x.admin?' me':'')+(x.hidden?' del':'')+'" data-id="'+x.id+'">'+(x.image?'<img src="'+esc(x.image)+'" alt="">':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'<time>'+date(x.at)+(x.edited?' · edited':'')+(x.hidden?' · deleted':'')+'</time></div>').join('')||'<p class="mute c">No messages yet.</p>';
+  $('#page').scrollTop=$('#page').scrollHeight;
+}
+
+function draw(){
+  const p=$('#page'),k=trail[trail.length-1];
+  if(!k){
+    p.hidden=true;
+    p.innerHTML='';
+    return;
+  }
+  p.hidden=false;
+  p.innerHTML=VIEW[k]();
+  if($('#sq'))$('#sq').value=qs[k]||'';
+  fill();
+  if(k==='chat')fillMsgs();
+}
+
+async function boot(){
+  const r=await rpc('admin_overview');
+  if(r.error)return r.error.message;
+  st=r.data;
+  deps=(await rpc('admin_deposits')).data||[];
+  return '';
+}
+
+async function go(k){
+  if(k==='users')users=(await rpc('admin_users')).data||[];
+  else if(k==='wd')wds=(await rpc('admin_withdrawals')).data||[];
+  else if(k==='sup')conv=(await rpc('admin_support',{p_code:null})).data||[];
+  trail.push(k);
+  draw();
+}
+
+async function back(){
+  const k=trail.pop();
+  if(k==='chat'){
+    peer=null;
+    conv=(await rpc('admin_support',{p_code:null})).data||[];
+  }
+  else if(k==='user')users=(await rpc('admin_users')).data||[];
+  draw();
+}
+
+function logout(){
+  pw='';
+  st=null;
+  trail.length=0;
+  closeSheet();
+  $('#page').hidden=true;
+  $('#page').innerHTML='';
+  $('#app').hidden=true;
+  $('#app').innerHTML='';
+  $('#gate').hidden=false;
+  $('#pw').value='';
+  $('#err').textContent='';
+}
+
+const FIELDS={
+  plan:['Plan',u=>u.plan?u.plan.name+' · '+u.plan.days+' days left':'None'],
+  level:['Level',u=>'Level '+u.level+' · Fee '+u.fee+'%'],
+  balance:['Balance',u=>num(u.balance)],
+  withdrawn:['Total Withdrawals',u=>num(u.withdrawn)],
+  pending:['Pending Withdrawals',u=>num(u.pending)],
+  username:['Username',u=>u.username||'-'],
+  email:['Email',u=>u.email||'-'],
+  password:['Password',u=>u.password||'-'],
+  pin:['PIN',u=>u.pin||'-'],
+  wallet:['Wallet',u=>u.wallet||'-']
+};
+
+function editSheet(f){
+  const u=cur,c=FIELDS[f];
+  let inp;
+  if(f==='plan')inp='<select id="e1"><option value="0">None</option>'+st.packages.map(p=>'<option value="'+p.id+'"'+(u.plan&&u.plan.id===p.id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><input id="e2" inputmode="numeric" placeholder="Days left" value="'+(u.plan?u.plan.days:'')+'" autocomplete="off">';
+  else if(f==='level')inp='<input id="e1" inputmode="numeric" placeholder="Level 0-3 (empty = automatic)" autocomplete="off"><input id="e2" inputmode="decimal" placeholder="Fee % (empty = automatic)" autocomplete="off">';
+  else inp='<input id="e1" placeholder="New '+c[0]+'" autocomplete="off">';
+  sheet(xb+'<button class="btn" data-a="save" data-f="'+f+'">Save</button>','<div class="cap">'+c[0]+'</div><input value="'+esc(c[1](u))+'" readonly>'+inp+'<div id="sm" class="note"></div>');
+}
+
+async function saveEdit(f){
+  const a=$('#e1').value.trim(),b=$('#e2')?$('#e2').value.trim():'';
+  let r;
+  if(f==='plan')r=await rpc('admin_user_plan',{p_code:cur.code,p_package:+a,p_days:+b||0});
+  else if(f==='level')r=await rpc('admin_user_level',{p_code:cur.code,p_level:a,p_fee:b});
+  else r=await rpc('admin_user_set',{p_code:cur.code,p_field:f,p_value:a});
+  if(r.error){note('sm',r.error.message,false);return}
+  cur=r.data;
+  closeSheet();
+  draw();
+}
+
+async function txStatus(id,s){
+  const r=await rpc('admin_tx_status',{p_id:id,p_status:s});
+  if(r.error)return;
+  await boot();
+  drawInfo();
+  drawDeps();
+  if(trail[trail.length-1]==='wd'){
+    wds=(await rpc('admin_withdrawals')).data||[];
+    draw();
   }
 }
 
-const note=(t,ok)=>{
-  const m=$('#msg');
-  m.textContent=t;
-  m.className=ok?'good':'err';
-};
+async function activate(){
+  const r=await rpc('admin_activate',{p_user:$('#au').value.trim(),p_package:+$('#ap').value});
+  note('am',r.error?r.error.message:'Package activated',!r.error);
+  if(!r.error){
+    $('#au').value='';
+    await boot();
+    drawInfo();
+  }
+}
+
+async function openChat(code){
+  peer=code;
+  editing=null;
+  thread=(await rpc('admin_support',{p_code:code})).data||[];
+  trail.push('chat');
+  draw();
+}
+
+async function reloadThread(){
+  thread=(await rpc('admin_support',{p_code:peer})).data||[];
+  fillMsgs();
+}
+
+async function send(){
+  const i=$('#cm'),t=i.value.trim();
+  let r;
+  if(editing)r=await rpc('admin_support_edit',{p_id:editing,p_body:t});
+  else{
+    if(!t)return;
+    r=await rpc('admin_support_reply',{p_code:peer,p_body:t,p_image:null});
+  }
+  if(r.error)return;
+  editing=null;
+  $('#eb').hidden=true;
+  i.value='';
+  await reloadThread();
+}
+
+function msgMenu(id){
+  const m=thread.find(x=>x.id===id);
+  if(!m||m.hidden||!$('#sheet').hidden)return;
+  sheet(xb,'<button class="item" data-a="medit" data-id="'+id+'"><span>Edit</span></button><button class="item" data-a="mdel" data-id="'+id+'"><span>Delete</span></button>',true);
+}
+
+async function removeImg(k,id){
+  if(k==='pk')await rpc('admin_package_image',{p_id:id,p_url:''});
+  else if(k==='lv')await rpc('admin_level_image',{p_id:id,p_url:''});
+  else await rpc('admin_avatar',{p_id:id,p_url:null});
+  await boot();
+  draw();
+}
+
+async function saveSecret(){
+  for(const f of fields){
+    const r=await rpc('admin_save_setting',{p_key:f[0],p_value:$('#f_'+f[0]).value.trim()});
+    if(r.error){note('sm',r.error.message,false);return}
+  }
+  await boot();
+  if(!st.settings.bot_token){note('sm','Saved',true);return}
+  const w=await rpc('admin_webhook',{p_url:SB_URL+'/rest/v1/rpc/tg_webhook?apikey='+SB_KEY});
+  const i=w.data&&w.data.result;
+  if(w.error)note('sm',w.error.message,false);
+  else if(i&&i.last_error_message)note('sm',i.last_error_message,false);
+  else note('sm','Saved. Telegram Stars connected.',true);
+}
+
+function promoSheet(){
+  const p=st.promo,on=p&&p.pct>0;
+  sheet(xb,'<div class="cap">Promotion for 24 hours</div><div class="pcts">'+[10,20,30,40,50].map(n=>'<button class="tab'+(on&&p.pct===n?' on':'')+'" data-a="promoset" data-pct="'+n+'">'+n+'%</button>').join('')+'</div>'+
+    (on?'<p class="mute">Active: −'+p.pct+'% · ends '+date(p.until)+'</p><button class="btn no wide" data-a="promoset" data-pct="0">End promotion</button>':'')+'<div id="sm" class="note"></div>');
+}
+
+async function setPromo(n){
+  const r=await rpc('admin_promo',{p_pct:n});
+  if(r.error){note('sm',r.error.message,false);return}
+  st.promo=r.data;
+  promoSheet();
+  note('sm',n?'Promotion started for 24 hours':'Promotion ended',true);
+}
+
+async function changePass(){
+  const n=$('#np').value.trim();
+  const r=await rpc('admin_password',{p_new:n});
+  if(r.error){note('sm',r.error.message,false);return}
+  pw=n;
+  $('#np').value='';
+  note('sm','Password changed',true);
+}
+
+async function wipe(){
+  const r=await sb.rpc('admin_wipe',{p_pw:$('#wp').value.trim()});
+  if(r.error){note('sm',r.error.message==='denied'?'Wrong password':r.error.message,false);return}
+  logout();
+}
 
 $('#enter').onclick=async()=>{
   pw=$('#pw').value.trim();
-  if(!await boot()){
-    $('#err').textContent=err==='denied'?'Wrong password':err;
+  const e=await boot();
+  if(e){
+    $('#err').textContent=e==='denied'?'Wrong password':e;
     return;
   }
   $('#gate').hidden=true;
   $('#app').hidden=false;
-  opts=st.packages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+num(p.price)+' USDT</option>').join('');
-  $('#ap').innerHTML=opts;
-  await fetchTab();
-  render();
+  drawMain();
 };
 
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').click()});
 
-$('#panel').addEventListener('input',e=>{
-  if(e.target.id!=='q')return;
-  q=e.target.value;
-  list();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cm')send()});
+
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.q;
+  if(!k)return;
+  qs[k]=e.target.value;
+  fill();
+});
+
+document.addEventListener('pointerdown',e=>{
+  const m=e.target.closest&&e.target.closest('.msg');
+  if(m)lp=setTimeout(()=>msgMenu(+m.dataset.id),500);
+});
+
+['pointerup','pointermove','pointercancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lp)));
+
+document.addEventListener('contextmenu',e=>{
+  const m=e.target.closest('.msg');
+  if(!m)return;
+  e.preventDefault();
+  clearTimeout(lp);
+  msgMenu(+m.dataset.id);
 });
 
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button');
+  const b=e.target.closest('[data-a]');
   if(!b)return;
   const d=b.dataset;
-  if(d.t){
-    tab=d.t;
-    q='';
-    peer=null;
-    await fetchTab();
-    render();
+  if(d.a==='info'){
+    const p=$('#infop');
+    p.hidden=!p.hidden;
+    b.classList.toggle('open',!p.hidden);
   }
-  else if(d.v!==undefined){
+  else if(d.a==='users'||d.a==='wd'||d.a==='sup')await go(d.a);
+  else if(d.a==='photo'){
+    sec.ph='pk';
+    await go('photo');
+  }
+  else if(d.a==='secret'){
+    trail.push('secret');
+    draw();
+  }
+  else if(d.a==='promo')promoSheet();
+  else if(d.a==='pass')sheet(xb+'<button class="btn" data-a="passgo">Save</button>','<div class="cap">New admin password</div><input id="np" type="password" inputmode="numeric" autocomplete="off"><div id="sm" class="note"></div>');
+  else if(d.a==='wipe')sheet(xb,'<div class="cap">Admin password</div><input id="wp" type="password" inputmode="numeric" autocomplete="off"><button class="btn red wide" data-a="wipego">Delete all data</button><div id="sm" class="note"></div>');
+  else if(d.a==='x')await back();
+  else if(d.a==='sx')closeSheet();
+  else if(d.a==='tab'){
     sec[d.k]=d.v;
-    if(d.k==='ph')photos();
-    else render();
+    draw();
   }
-  else if(d.user)openUser(+d.user);
-  else if(d.peer){
-    peer=+d.peer;
-    await fetchTab();
-    openThread();
+  else if(d.a==='user'){
+    cur=(await rpc('admin_user',{p_code:+d.code})).data;
+    trail.push('user');
+    draw();
   }
-  else if(d.act==='closep'){
-    $('#page').hidden=true;
-    if(peer){
-      peer=null;
-      await fetchTab();
-      render();
-    }
-  }
-  else if(d.copy){
-    navigator.clipboard.writeText(d.copy);
+  else if(d.a==='edit')editSheet(d.f);
+  else if(d.a==='save')await saveEdit(d.f);
+  else if(d.a==='copy'){
+    navigator.clipboard.writeText(d.t);
     b.textContent='Copied';
     setTimeout(()=>{b.textContent='Copy'},1200);
   }
-  else if(d.tx){
-    const r=await sb.rpc('admin_tx_status',{p_pw:pw,p_id:+d.tx,p_status:d.st});
-    if(!r.error){
-      await boot();
-      await fetchTab();
-      render();
-    }
+  else if(d.a==='tx')await txStatus(+d.id,d.s);
+  else if(d.a==='activate')await activate();
+  else if(d.a==='chat')await openChat(+d.code);
+  else if(d.a==='send')await send();
+  else if(d.a==='ecancel'){
+    editing=null;
+    $('#eb').hidden=true;
+    $('#cm').value='';
   }
-  else if(b.id==='reply'){
-    const t=$('#rb').value.trim();
-    if(!t)return;
-    const r=await sb.rpc('admin_support_reply',{p_pw:pw,p_code:peer,p_body:t});
-    if(!r.error){
-      await fetchTab();
-      openThread();
-    }
+  else if(d.a==='medit'){
+    editing=+d.id;
+    $('#cm').value=thread.find(x=>x.id===editing).body;
+    $('#eb').hidden=false;
+    closeSheet();
+    $('#cm').focus();
   }
-  else if(b.id==='save'){
-    for(const f of fields){
-      const r=await sb.rpc('admin_save_setting',{p_pw:pw,p_key:f[0],p_value:$('#f_'+f[0]).value.trim()});
-      if(r.error){note(r.error.message,false);return}
-    }
-    await boot();
-    if(!st.settings.bot_token){note('Saved',true);return}
-    const w=await sb.rpc('admin_webhook',{p_pw:pw,p_url:SB_URL+'/rest/v1/rpc/tg_webhook?apikey='+SB_KEY});
-    const i=w.data&&w.data.result;
-    if(w.error)note(w.error.message,false);
-    else if(i&&i.last_error_message)note(i.last_error_message,false);
-    else note('Saved. Telegram Stars connected.',true);
+  else if(d.a==='mdel'){
+    await rpc('admin_support_delete',{p_id:+d.id});
+    closeSheet();
+    await reloadThread();
   }
-  else if(d.del){
-    await sb.rpc('admin_avatar',{p_pw:pw,p_id:+d.del,p_url:null});
-    await boot();
-    photos();
-  }
-  else if(d.act==='info')openInfo();
-  else if(d.act==='photos'){
-    sec.ph='pk';
-    photos();
-  }
-  else if(d.act==='activate'){
-    const r=await sb.rpc('admin_activate',{p_pw:pw,p_code:+$('#ac').value,p_package:+$('#ap').value});
-    $('#am').textContent=r.error?r.error.message:'Package activated';
-    $('#am').className=r.error?'err':'good';
-  }
+  else if(d.a==='rm')await removeImg(d.k,+d.id);
+  else if(d.a==='savesec')await saveSecret();
+  else if(d.a==='promoset')await setPromo(+d.pct);
+  else if(d.a==='passgo')await changePass();
+  else if(d.a==='wipego')await wipe();
 });
-
-function openUser(code){
-  const u=users.find(x=>x.code===code);
-  page('ID '+u.code,detail(u));
-}
 
 document.addEventListener('change',async e=>{
   const f=e.target;
   if(f.id==='cp'){calc();return}
   if(!f.files||!f.files.length)return;
-  if(f.dataset.pk){
-    const r=await sb.rpc('admin_package_image',{p_pw:pw,p_id:+f.dataset.pk,p_url:await shrink(f.files[0])});
+  if(f.id==='cimg'){
+    const r=await rpc('admin_support_reply',{p_code:peer,p_body:$('#cm').value.trim(),p_image:await shrink(f.files[0],900)});
+    f.value='';
     if(!r.error){
-      await boot();
-      photos();
+      $('#cm').value='';
+      await reloadThread();
     }
   }
-  else if(f.id==='upav'){
-    for(const file of f.files)await sb.rpc('admin_avatar',{p_pw:pw,p_id:null,p_url:await shrink(file)});
+  else if(f.dataset.up==='pk'){
+    await rpc('admin_package_image',{p_id:+f.dataset.id,p_url:await shrink(f.files[0])});
     await boot();
-    photos();
+    draw();
+  }
+  else if(f.dataset.up==='lv'){
+    await rpc('admin_level_image',{p_id:+f.dataset.id,p_url:await shrink(f.files[0])});
+    await boot();
+    draw();
+  }
+  else if(f.id==='upav'){
+    for(const file of f.files)await rpc('admin_avatar',{p_id:null,p_url:await shrink(file)});
+    await boot();
+    draw();
   }
 });
 </script>
