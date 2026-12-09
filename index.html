@@ -73,7 +73,8 @@ label.btn{display:grid;place-items:center}
 .pen svg{width:18px;height:18px}
 .slot{display:grid;grid-template-columns:56px 1fr auto auto;align-items:center;gap:10px;margin-bottom:10px;padding:10px;border:1px solid var(--line)}
 .slot .btn{height:38px;padding:0 12px}
-.th{width:56px;height:56px;border:1px solid var(--line);overflow:hidden}
+.btn.wide+.slot{margin-top:10px}
+.th{width:56px;height:56px;display:grid;place-items:center;border:1px solid var(--line);overflow:hidden;color:var(--mute)}
 .th img{width:100%;height:100%;object-fit:cover}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
 .gal div{display:grid;gap:6px}
@@ -133,6 +134,7 @@ const I={
   right:ic('<path d="M9 6l6 6-6 6"/>'),
   search:ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
   pen:ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  trash:ic('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   clip:ic('<path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7"/>'),
   send:ic('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
   users:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
@@ -229,10 +231,45 @@ function userPage(){
 function photoPage(){
   const slot=(k,id,name,img)=>'<div class="slot"><div class="th">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'</div><b>'+name+'</b><label class="btn line">'+(img?'Replace':'Add')+'<input type="file" accept="image/*" data-up="'+k+'" data-id="'+id+'" hidden></label>'+(img?'<button class="btn no" data-a="rm" data-k="'+k+'" data-id="'+id+'">Remove</button>':'<span></span>')+'</div>';
   let body;
-  if(sec.ph==='pk')body=st.packages.map(p=>slot('pk',p.id,esc(p.name),p.image)).join('');
+  if(sec.ph==='pk')body='<button class="btn wide" data-a="pkadd">Add package</button>'+st.packages.map(pkRow).join('');
   else if(sec.ph==='lv')body=st.levels.map(l=>slot('lv',l.id,'Level '+l.id,l.image)).join('');
   else body='<label class="btn wide">Add photos<input type="file" accept="image/*" id="upav" multiple hidden></label><div class="gal">'+st.avatars.map(a=>'<div><img src="'+esc(a.url)+'" alt=""><button class="btn no" data-a="rm" data-k="av" data-id="'+a.id+'">Remove</button></div>').join('')+'</div>';
   return head(null)+'<div class="tabs3">'+tab('ph','pk','Plan')+tab('ph','lv','Level')+tab('ph','av','Profile')+'</div>'+body;
+}
+
+const pkRow=p=>'<div class="slot"><label class="th">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':I.photo)+'<input type="file" accept="image/*" data-up="pk" data-id="'+p.id+'" hidden></label><div><b>'+esc(p.name)+'</b><div class="mute">'+num(p.price)+' · '+num(p.daily)+'/day · '+p.days+' Day</div></div><button class="pen" data-a="pkedit" data-id="'+p.id+'" aria-label="Edit">'+I.pen+'</button><button class="pen" data-a="pkdel" data-id="'+p.id+'" aria-label="Delete">'+I.trash+'</button></div>';
+
+function pkSheet(id){
+  const p=id?st.packages.find(x=>x.id===id):{name:'',price:'',daily:'',days:30,stars:true,image:null};
+  sheet(xb+'<button class="btn" data-a="pksave" data-id="'+(id||'')+'">Save</button>',
+    '<div class="cap">Name</div><input id="k1" value="'+esc(p.name)+'" autocomplete="off">'+
+    '<div class="cap">Price</div><input id="k2" inputmode="decimal" value="'+p.price+'" autocomplete="off">'+
+    '<div class="cap">Daily Income</div><input id="k3" inputmode="decimal" value="'+p.daily+'" autocomplete="off">'+
+    '<div class="cap">Contract (days)</div><input id="k4" inputmode="numeric" value="'+p.days+'" autocomplete="off">'+
+    '<div class="cap">Total Income</div><input id="k6" value="'+num(p.daily*p.days||0)+'" readonly>'+
+    '<div class="cap">Telegram Stars</div><select id="k5"><option value="1"'+(p.stars?' selected':'')+'>Yes</option><option value="0"'+(p.stars?'':' selected')+'>No</option></select>'+
+    (p.image?'<button class="btn no wide" data-a="rm" data-k="pk" data-id="'+id+'">Remove photo</button>':'')+'<div id="sm" class="note"></div>');
+}
+
+async function savePackage(id){
+  const g=i=>$('#k'+i).value.trim();
+  const r=await rpc('admin_package_save',{p_id:id?+id:null,p_name:g(1),p_price:+g(2),p_daily:+g(3),p_days:+g(4),p_stars:g(5)==='1'});
+  if(r.error){note('sm',r.error.message,false);return}
+  await boot();
+  closeSheet();
+  draw();
+}
+
+function pkDelSheet(id){
+  const p=st.packages.find(x=>x.id===id);
+  sheet(xb,'<p>Delete '+esc(p.name)+'?</p><p class="mute">Users who already hold it keep earning. It disappears from the shop.</p><button class="btn red wide" data-a="pkdelgo" data-id="'+id+'">Delete</button>',true);
+}
+
+async function pkDelete(id){
+  await rpc('admin_package_delete',{p_id:id});
+  await boot();
+  closeSheet();
+  draw();
 }
 
 function secretPage(){
@@ -290,6 +327,11 @@ async function boot(){
   if(r.error)return r.error.message;
   st=r.data;
   deps=(await rpc('admin_deposits')).data||[];
+  if(!$('#app').hidden){
+    $('#ap').innerHTML=opts();
+    drawInfo();
+    drawDeps();
+  }
   return '';
 }
 
@@ -363,8 +405,6 @@ async function txStatus(id,s){
   const r=await rpc('admin_tx_status',{p_id:id,p_status:s});
   if(r.error)return;
   await boot();
-  drawInfo();
-  drawDeps();
   if(trail[trail.length-1]==='wd'){
     wds=(await rpc('admin_withdrawals')).data||[];
     draw();
@@ -377,7 +417,6 @@ async function activate(){
   if(!r.error){
     $('#au').value='';
     await boot();
-    drawInfo();
   }
 }
 
@@ -420,6 +459,7 @@ async function removeImg(k,id){
   else if(k==='lv')await rpc('admin_level_image',{p_id:id,p_url:''});
   else await rpc('admin_avatar',{p_id:id,p_url:null});
   await boot();
+  closeSheet();
   draw();
 }
 
@@ -483,6 +523,7 @@ $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').click()})
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cm')send()});
 
 document.addEventListener('input',e=>{
+  if(e.target.id==='k3'||e.target.id==='k4')$('#k6').value=num((+$('#k3').value||0)*(+$('#k4').value||0));
   const k=e.target.dataset&&e.target.dataset.q;
   if(!k)return;
   qs[k]=e.target.value;
@@ -564,6 +605,11 @@ document.addEventListener('click',async e=>{
     closeSheet();
     await reloadThread();
   }
+  else if(d.a==='pkadd')pkSheet(null);
+  else if(d.a==='pkedit')pkSheet(+d.id);
+  else if(d.a==='pksave')await savePackage(d.id);
+  else if(d.a==='pkdel')pkDelSheet(+d.id);
+  else if(d.a==='pkdelgo')await pkDelete(+d.id);
   else if(d.a==='rm')await removeImg(d.k,+d.id);
   else if(d.a==='savesec')await saveSecret();
   else if(d.a==='promoset')await setPromo(+d.pct);
