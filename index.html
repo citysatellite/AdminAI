@@ -73,7 +73,6 @@ label.btn{display:grid;place-items:center}
 .pen svg{width:18px;height:18px}
 .slot{display:grid;grid-template-columns:56px 1fr auto auto;align-items:center;gap:10px;margin-bottom:10px;padding:10px;border:1px solid var(--line)}
 .slot .btn{height:38px;padding:0 12px}
-.btn.wide+.slot{margin-top:10px}
 .th{width:56px;height:56px;display:grid;place-items:center;border:1px solid var(--line);overflow:hidden;color:var(--mute)}
 .th img{width:100%;height:100%;object-fit:cover}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
@@ -95,8 +94,6 @@ label.btn{display:grid;place-items:center}
 .sheet{width:100%;height:50vh;overflow-y:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#000}
 .sheet.auto{height:auto}
 .sbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-</style>
-</style>
 </style>
 </head>
 <body>
@@ -134,7 +131,6 @@ const I={
   right:ic('<path d="M9 6l6 6-6 6"/>'),
   search:ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
   pen:ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
-  trash:ic('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   clip:ic('<path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7"/>'),
   send:ic('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
   users:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
@@ -146,11 +142,12 @@ const I={
   key:ic('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>'),
   rad:ic('<circle cx="12" cy="12" r="11"/><path fill="currentColor" d="M7.20 3.69 A9.6 9.6 0 0 1 16.80 3.69 L13.80 8.88 A3.6 3.6 0 0 0 10.20 8.88 Z"/><path fill="currentColor" d="M21.60 12.00 A9.6 9.6 0 0 1 16.80 20.31 L13.80 15.12 A3.6 3.6 0 0 0 15.60 12.00 Z"/><path fill="currentColor" d="M7.20 20.31 A9.6 9.6 0 0 1 2.40 12.00 L8.40 12.00 A3.6 3.6 0 0 0 10.20 15.12 Z"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/>')
 };
-const fields=[['bot_username','Bot name'],['bot_token','Bot API'],['deposit_address','Crypto address']];
+const fields=[['bot_username','Bot name'],['bot_token','Bot API']];
+const COINS=[['btc','Bitcoin'],['eth','Ethereum'],['sol','Solana'],['bnb','BNB Smart Chain'],['usdt_bep20','BEP20-USDT'],['usdt_trc20','TRC20-USDT'],['usdt_eth','ETH-USDT']];
 const sec={users:'inv',wd:'pending',sup:'unread',ph:'pk'};
 const qs={users:'',wd:'',sup:''};
 const trail=[];
-let pw='',st=null,users=[],wds=[],deps=[],conv=[],thread=[],peer=null,cur=null,editing=null,lp=null;
+let pw='',st=null,users=[],wds=[],conv=[],thread=[],peer=null,cur=null,editing=null,lp=null,qrd='';
 const rpc=(f,x)=>sb.rpc(f,{p_pw:pw,...x});
 const note=(id,t,ok)=>{const m=$('#'+id);if(m){m.textContent=t;m.className='note '+(ok?'good':'err')}};
 const xb='<button class="x" data-a="sx" aria-label="Close">'+I.x+'</button>';
@@ -196,19 +193,12 @@ function calc(){
   $('#co').innerHTML=p?[0,5,10].map(f=>row(f?'After '+f+'% fee':'Total Win',num(p.total*(100-f)/100)+' USDT')).join(''):'';
 }
 
-function drawDeps(){
-  $('#deps').innerHTML=deps.map(t=>'<div class="win"><div class="cap">Payment waiting · ID '+t.code+'</div>'+row('Package',esc(t.package||'-'))+row('Amount',num(t.amount)+' USDT')+row('TXID',esc(t.txid||'-'))+
-    '<div class="trio"><button class="btn line" data-a="copy" data-t="'+esc(t.txid||'')+'">Copy</button><button class="btn no" data-a="tx" data-id="'+t.id+'" data-s="rejected">Reject</button><button class="btn" data-a="tx" data-id="'+t.id+'" data-s="done">Approve</button></div></div>').join('');
-}
-
 function drawMain(){
   $('#app').innerHTML='<button class="info" data-a="info"><span>Admin Info</span>'+I.down+'</button><div class="infop" id="infop" hidden></div>'+
     '<div class="pad"><div class="grid4">'+sq('users',I.users)+sq('wd',I.hand)+sq('photo',I.photo)+sq('sup',I.sup)+'</div>'+
     '<div class="win"><input id="au" placeholder="Email, username or ID" autocomplete="off"><select id="ap">'+opts()+'</select><button class="btn wide" data-a="activate">Activate</button><div id="am" class="note"></div></div>'+
-    '<div id="deps"></div>'+
     '<div class="grid4">'+sq('secret',I.gear)+sq('promo',I.pct)+sq('pass',I.key)+'<button class="sq red" data-a="wipe" aria-label="wipe">'+I.rad+'</button></div></div>';
   drawInfo();
-  drawDeps();
 }
 
 const wdCard=w=>{
@@ -222,58 +212,40 @@ const wdCard=w=>{
 function userPage(){
   const u=cur,e=f=>'<button class="pen" data-a="edit" data-f="'+f+'" aria-label="Edit">'+I.pen+'</button>';
   return '<div class="head"><button class="x" data-a="x" aria-label="Close">'+I.x+'</button></div>'+
-    '<div class="win">'+row('Plan',u.plan?esc(u.plan.name)+' · '+u.plan.days+' days left':'None',e('plan'))+row('Level','Level '+u.level+' · Fee '+num(u.fee).replace('.00','')+'%',e('level'))+row('Balance',num(u.balance),e('balance'))+row('Total Withdrawals',num(u.withdrawn),e('withdrawn'))+row('Pending Withdrawals',num(u.pending),e('pending'))+'</div>'+
+    '<div class="win">'+row('Plan',u.plan?esc(u.plan.name)+' · '+u.plan.days+' days left':'None',e('plan'))+row('Level','Level '+u.level+' · Fee '+num(u.fee).replace('.00','')+'%',e('level'))+row('Balance',num(u.balance),e('balance'))+row('Deposit',num(u.deposit),e('deposit'))+row('Total Withdrawals',num(u.withdrawn),e('withdrawn'))+row('Pending Withdrawals',num(u.pending),e('pending'))+'</div>'+
     '<div class="win">'+row('Username',esc(u.username||'-'),e('username'))+row('Email',esc(u.email||'-'),e('email'))+row('Password',esc(u.password||'-'),e('password'))+row('PIN',esc(u.pin||'-'),e('pin'))+row('Wallet',esc(u.wallet||'-'),e('wallet'))+'</div>'+
     '<div class="win">'+row('Total Network',u.network)+row('Invite',u.inviter||'-')+row('Registered',date(u.created_at))+row('Check In',u.streak)+'</div>'+
     '<div class="win"><div class="cap">Devices</div>'+(u.devices.map(d=>row(esc([d.name,d.place,d.ip].filter(Boolean).join(' · ')||'unknown'),date(d.at))).join('')||'<p class="mute">No devices yet.</p>')+'</div>';
 }
 
+const slot=(k,id,name,img)=>'<div class="slot"><div class="th">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'</div><b>'+name+'</b><label class="btn line">'+(img?'Replace':'Add')+'<input type="file" accept="image/*" data-up="'+k+'" data-id="'+id+'" hidden></label>'+(img?'<button class="btn no" data-a="rm" data-k="'+k+'" data-id="'+id+'">Remove</button>':'<span></span>')+'</div>';
+
 function photoPage(){
-  const slot=(k,id,name,img)=>'<div class="slot"><div class="th">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'</div><b>'+name+'</b><label class="btn line">'+(img?'Replace':'Add')+'<input type="file" accept="image/*" data-up="'+k+'" data-id="'+id+'" hidden></label>'+(img?'<button class="btn no" data-a="rm" data-k="'+k+'" data-id="'+id+'">Remove</button>':'<span></span>')+'</div>';
   let body;
-  if(sec.ph==='pk')body='<button class="btn wide" data-a="pkadd">Add package</button>'+st.packages.map(pkRow).join('');
+  if(sec.ph==='pk')body=st.packages.map(p=>slot('pk',p.id,esc(p.name),p.image)).join('');
   else if(sec.ph==='lv')body=st.levels.map(l=>slot('lv',l.id,'Level '+l.id,l.image)).join('');
   else body='<label class="btn wide">Add photos<input type="file" accept="image/*" id="upav" multiple hidden></label><div class="gal">'+st.avatars.map(a=>'<div><img src="'+esc(a.url)+'" alt=""><button class="btn no" data-a="rm" data-k="av" data-id="'+a.id+'">Remove</button></div>').join('')+'</div>';
   return head(null)+'<div class="tabs3">'+tab('ph','pk','Plan')+tab('ph','lv','Level')+tab('ph','av','Profile')+'</div>'+body;
 }
 
-const pkRow=p=>'<div class="slot"><label class="th">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':I.photo)+'<input type="file" accept="image/*" data-up="pk" data-id="'+p.id+'" hidden></label><div><b>'+esc(p.name)+'</b><div class="mute">'+num(p.price)+' · '+num(p.daily)+'/day · '+p.days+' Day</div></div><button class="pen" data-a="pkedit" data-id="'+p.id+'" aria-label="Edit">'+I.pen+'</button><button class="pen" data-a="pkdel" data-id="'+p.id+'" aria-label="Delete">'+I.trash+'</button></div>';
-
-function pkSheet(id){
-  const p=id?st.packages.find(x=>x.id===id):{name:'',price:'',daily:'',days:30,stars:true,image:null};
-  sheet(xb+'<button class="btn" data-a="pksave" data-id="'+(id||'')+'">Save</button>',
-    '<div class="cap">Name</div><input id="k1" value="'+esc(p.name)+'" autocomplete="off">'+
-    '<div class="cap">Price</div><input id="k2" inputmode="decimal" value="'+p.price+'" autocomplete="off">'+
-    '<div class="cap">Daily Income</div><input id="k3" inputmode="decimal" value="'+p.daily+'" autocomplete="off">'+
-    '<div class="cap">Contract (days)</div><input id="k4" inputmode="numeric" value="'+p.days+'" autocomplete="off">'+
-    '<div class="cap">Total Income</div><input id="k6" value="'+num(p.daily*p.days||0)+'" readonly>'+
-    '<div class="cap">Telegram Stars</div><select id="k5"><option value="1"'+(p.stars?' selected':'')+'>Yes</option><option value="0"'+(p.stars?'':' selected')+'>No</option></select>'+
-    (p.image?'<button class="btn no wide" data-a="rm" data-k="pk" data-id="'+id+'">Remove photo</button>':'')+'<div id="sm" class="note"></div>');
-}
-
-async function savePackage(id){
-  const g=i=>$('#k'+i).value.trim();
-  const r=await rpc('admin_package_save',{p_id:id?+id:null,p_name:g(1),p_price:+g(2),p_daily:+g(3),p_days:+g(4),p_stars:g(5)==='1'});
-  if(r.error){note('sm',r.error.message,false);return}
-  await boot();
-  closeSheet();
-  draw();
-}
-
-function pkDelSheet(id){
-  const p=st.packages.find(x=>x.id===id);
-  sheet(xb,'<p>Delete '+esc(p.name)+'?</p><p class="mute">Users who already hold it keep earning. It disappears from the shop.</p><button class="btn red wide" data-a="pkdelgo" data-id="'+id+'">Delete</button>',true);
-}
-
-async function pkDelete(id){
-  await rpc('admin_package_delete',{p_id:id});
-  await boot();
-  closeSheet();
-  draw();
-}
-
 function secretPage(){
-  return head(null,true)+fields.map(f=>'<div class="win"><div class="cap">'+f[1]+'</div><input id="f_'+f[0]+'" value="'+esc(st.settings[f[0]]||'')+'" autocomplete="off"></div>').join('')+'<button class="btn wide" data-a="savesec">Save</button><div id="sm" class="note"></div>';
+  return head(null,true)+fields.map(f=>'<div class="win"><div class="cap">'+f[1]+'</div><input id="f_'+f[0]+'" value="'+esc(st.settings[f[0]]||'')+'" autocomplete="off"></div>').join('')+'<button class="btn wide" data-a="savesec">Save</button><div id="sm" class="note"></div>'+
+    '<div class="cap gap">Deposit</div>'+COINS.map(c=>'<button class="item" data-a="coin" data-id="'+c[0]+'"><span>'+c[1]+'</span>'+I.right+'</button>').join('');
+}
+
+function coinSheet(id){
+  const c=st.coins.find(x=>x.id===id);
+  qrd=c.qr||'';
+  sheet(xb+'<button class="btn" data-a="coinsave" data-id="'+id+'">Save</button>',
+    '<div class="cap">Address</div><input id="ca" value="'+esc(c.address)+'" autocomplete="off">'+
+    '<div class="cap">QR code</div><div class="slot"><div class="th" id="qt">'+(qrd?'<img src="'+esc(qrd)+'" alt="">':'')+'</div><b>QR code</b><label class="btn line">Upload<input type="file" accept="image/*" id="qf" hidden></label><button class="btn no" data-a="qrrm">Remove</button></div><div id="sn" class="note"></div>',true);
+}
+
+async function saveCoin(id){
+  const r=await rpc('admin_coin_save',{p_id:id,p_address:$('#ca').value.trim(),p_qr:qrd});
+  if(r.error){note('sn',r.error.message,false);return}
+  await boot();
+  closeSheet();
 }
 
 function chatPage(){
@@ -326,11 +298,9 @@ async function boot(){
   const r=await rpc('admin_overview');
   if(r.error)return r.error.message;
   st=r.data;
-  deps=(await rpc('admin_deposits')).data||[];
   if(!$('#app').hidden){
     $('#ap').innerHTML=opts();
     drawInfo();
-    drawDeps();
   }
   return '';
 }
@@ -371,6 +341,7 @@ const FIELDS={
   plan:['Plan',u=>u.plan?u.plan.name+' · '+u.plan.days+' days left':'None'],
   level:['Level',u=>'Level '+u.level+' · Fee '+u.fee+'%'],
   balance:['Balance',u=>num(u.balance)],
+  deposit:['Deposit',u=>num(u.deposit)],
   withdrawn:['Total Withdrawals',u=>num(u.withdrawn)],
   pending:['Pending Withdrawals',u=>num(u.pending)],
   username:['Username',u=>u.username||'-'],
@@ -523,7 +494,6 @@ $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').click()})
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cm')send()});
 
 document.addEventListener('input',e=>{
-  if(e.target.id==='k3'||e.target.id==='k4')$('#k6').value=num((+$('#k3').value||0)*(+$('#k4').value||0));
   const k=e.target.dataset&&e.target.dataset.q;
   if(!k)return;
   qs[k]=e.target.value;
@@ -605,11 +575,12 @@ document.addEventListener('click',async e=>{
     closeSheet();
     await reloadThread();
   }
-  else if(d.a==='pkadd')pkSheet(null);
-  else if(d.a==='pkedit')pkSheet(+d.id);
-  else if(d.a==='pksave')await savePackage(d.id);
-  else if(d.a==='pkdel')pkDelSheet(+d.id);
-  else if(d.a==='pkdelgo')await pkDelete(+d.id);
+  else if(d.a==='coin')coinSheet(d.id);
+  else if(d.a==='coinsave')await saveCoin(d.id);
+  else if(d.a==='qrrm'){
+    qrd='';
+    $('#qt').innerHTML='';
+  }
   else if(d.a==='rm')await removeImg(d.k,+d.id);
   else if(d.a==='savesec')await saveSecret();
   else if(d.a==='promoset')await setPromo(+d.pct);
@@ -628,6 +599,10 @@ document.addEventListener('change',async e=>{
       $('#cm').value='';
       await reloadThread();
     }
+  }
+  else if(f.id==='qf'){
+    qrd=await shrink(f.files[0],512);
+    $('#qt').innerHTML='<img src="'+qrd+'" alt="">';
   }
   else if(f.dataset.up==='pk'){
     await rpc('admin_package_image',{p_id:+f.dataset.id,p_url:await shrink(f.files[0])});
