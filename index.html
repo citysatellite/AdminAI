@@ -160,7 +160,6 @@ const xb='<button class="x" data-a="sx" aria-label="Close">'+I.x+'</button>';
 const sq=(a,i)=>'<button class="sq" data-a="'+a+'" aria-label="'+a+'">'+i+'</button>';
 const head=(k,end)=>'<div class="head'+(end?' end':'')+'"><button class="x" data-a="x" aria-label="Close">'+I.x+'</button>'+(k?'<div class="search">'+I.search+'<input id="sq" data-q="'+k+'"'+(k==='deposit'?' inputmode="decimal"':'')+' autocomplete="off" aria-label="Search"></div>':'')+'</div>';
 const tab=(k,v,label,n)=>'<button class="tab'+(sec[k]===v?' on':'')+'" data-a="tab" data-k="'+k+'" data-v="'+v+'"><span>'+label+'</span>'+(n===undefined?'':'<span>'+n+'</span>')+'</button>';
-const opts=()=>st.packages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+num(p.price)+' USDT</option>').join('');
 const sumBy=s=>wds.filter(w=>w.status===s).reduce((a,w)=>a+Number(w.amount),0);
 
 const shrink=(f,m=256)=>new Promise(res=>{
@@ -196,7 +195,7 @@ function drawMain(){
   $('#app').innerHTML='<div class="pad"><button class="info" data-a="info"><span>Admin Info</span>'+I.down+'</button><div class="infop" id="infop" hidden></div>'+
     '<button class="info" data-a="deposit"><span>Deposit</span>'+I.right+'</button>'+
     '<div class="grid4">'+sq('users',I.users)+sq('wd',I.hand)+sq('mgr',I.mgr)+sq('sup',I.sup)+'</div>'+
-    '<div class="win"><input id="au" placeholder="Email, username or ID" autocomplete="off"><select id="ap">'+opts()+'</select><button class="btn wide" data-a="activate">Activate</button><div id="am" class="note"></div></div>'+
+    '<div class="win"><input id="au" placeholder="Email, username or ID" autocomplete="off"><input id="ad" inputmode="decimal" placeholder="Amount (USDT)" autocomplete="off"><button class="btn wide" data-a="credit">Add Deposit</button><div id="am" class="note"></div></div>'+
     '<div class="grid4">'+sq('secret',I.gear)+sq('promo',I.pct)+sq('pass',I.key)+sq('photo',I.photo)+'</div>'+
     '<div class="grid4"><button class="sq red" data-a="wipe" aria-label="wipe">'+I.rad+'</button></div></div>';
   drawInfo();
@@ -324,7 +323,6 @@ async function boot(){
   if(r.error)return r.error.message;
   st=r.data;
   if(!$('#app').hidden){
-    $('#ap').innerHTML=opts();
     drawInfo();
   }
   return '';
@@ -424,11 +422,12 @@ async function txStatus(id,s){
   }
 }
 
-async function activate(){
-  const r=await rpc('admin_activate',{p_user:$('#au').value.trim(),p_package:+$('#ap').value});
-  note('am',r.error?r.error.message:'Package activated',!r.error);
+async function credit(){
+  const r=await rpc('admin_deposit',{p_user:$('#au').value.trim(),p_amount:+$('#ad').value.replace(',','.')});
+  note('am',r.error?r.error.message:'Deposit added',!r.error);
   if(!r.error){
     $('#au').value='';
+    $('#ad').value='';
     await boot();
   }
 }
@@ -604,7 +603,7 @@ document.addEventListener('click',async e=>{
     setTimeout(()=>{b.textContent='Copy'},1200);
   }
   else if(d.a==='tx')await txStatus(+d.id,d.s);
-  else if(d.a==='activate')await activate();
+  else if(d.a==='credit')await credit();
   else if(d.a==='chat')await openChat(+d.code);
   else if(d.a==='send')await send();
   else if(d.a==='ecancel'){
